@@ -1,0 +1,38 @@
+# Launcher for Linux Mint
+
+A simple start screen with seven large buttons in German, English or Russian. Deutsch: [LIESMICH.md](LIESMICH.md)
+
+**The only way out is Ctrl+Shift+F12.**
+
+## Install or update
+1. Drag this folder onto the desktop (for example from a USB stick).
+2. Right-click inside the folder → "Open in Terminal", then run `bash installieren.sh`
+3. Restart the computer.
+
+It needs a normal X11 session and does not work with Wayland.
+
+The installer asks whether the computer should start and unlock **without a password**. Unless you clearly say yes, nothing changes. If you say yes, anyone who gets hold of the device can open everything on it. To turn it on later: `bash passwort-weg.sh` (writes `~/passwort-bericht.txt`). To undo it: `bash passwort-weg.sh --zurueck`.
+
+## Good to know
+- The first start uses the language of the computer, or English if it is not supported. To change it: Settings → "Language". Mail provider, topics and keyboards change too, unless you have edited them yourself.
+- YouTube runs in its own player (mpv and yt-dlp). yt-dlp updates itself.
+- WhatsApp has to be linked to the phone once: open the button, then on the phone WhatsApp → "Linked devices" → "Link a device" and scan the QR code.
+- Mail, WhatsApp, Gemini and Internet open without tabs or address bar. Firefox gets a separate profile called "launcher-linux" for this; existing logins are copied the first time.
+- The screen stays on while something is open.
+
+## Customise
+`~/.config/launcher-linux/einstellungen.json` (restart the launcher afterwards):
+- `oberflaeche`: language of the buttons, `de`, `en` or `ru`. If an older file has no such entry, it stays Russian.
+- `browser`: empty = default browser, otherwise e.g. `firefox` or `chromium`
+- `sprachen`: keyboards, e.g. `["us", "gb"]`; `sprache`: the one in use
+- `ort`: town for the weather. Set it to `null` and the launcher asks again.
+- `seiten`: addresses of the internet buttons (`post` = mail, `wa` = WhatsApp, `ki` = Gemini, `netz` = internet)
+- `themen`: buttons above the YouTube videos, six at most
+
+| Default | German | English | Russian |
+|---|---|---|---|
+| Mail | GMX | Gmail | Mail.ru |
+| Keyboards | `de`, `us` | `us`, `gb` | `ru`, `de`, `us` |
+
+## Remove
+`bash entfernen.sh`
