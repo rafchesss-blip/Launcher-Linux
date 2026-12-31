@@ -11,8 +11,14 @@ class ClientMessage(C.Structure):
                 ("window", Fenster), ("message_type", Atom), ("format", C.c_int), ("data", C.c_long * 5)]
 
 
+class Tastendruck(C.Structure):
+    _fields_ = [("type", C.c_int), ("serial", C.c_ulong), ("send_event", C.c_int), ("display", Anzeige),
+                ("window", Fenster), ("root", Fenster), ("subwindow", Fenster), ("time", C.c_ulong),
+                ("x", C.c_int), ("y", C.c_int), ("x_root", C.c_int), ("y_root", C.c_int), ("state", C.c_uint), ("keycode", C.c_uint)]
+
+
 class Ereignis(C.Union):
-    _fields_ = [("type", C.c_int), ("client", ClientMessage), ("platz", C.c_long * 24)]
+    _fields_ = [("type", C.c_int), ("client", ClientMessage), ("taste", Tastendruck), ("platz", C.c_long * 24)]
 
 
 X.XOpenDisplay.restype, X.XOpenDisplay.argtypes = Anzeige, [C.c_char_p]
@@ -140,20 +146,21 @@ class Schirm:
         X.XFlush(self.d)
 
 
-def tastenkombi(rueckruf):
-    """Strg+Umschalt+F12 überall abfangen (eigene Verbindung, eigener Faden)."""
+def tastenkombi(rueckrufe):
+    """Strg+Umschalt+Taste überall abfangen (eigene Verbindung, eigener Faden)."""
     d = X.XOpenDisplay(None)
     wurzel = X.XDefaultRootWindow(d)
-    code = X.XKeysymToKeycode(d, 0xFFC9)
-    for zusatz in (0, 2, 16, 18):                       # auch mit Feststelltaste und Num
-        X.XGrabKey(d, code, 4 | 1 | zusatz, wurzel, 0, 1, 1)
+    codes = {X.XKeysymToKeycode(d, taste): tun for taste, tun in rueckrufe.items()}
+    for code in codes:
+        for zusatz in (0, 2, 16, 18):                   # auch mit Feststelltaste und Num
+            X.XGrabKey(d, code, 4 | 1 | zusatz, wurzel, 0, 1, 1)
     X.XFlush(d)
 
     def warte():
         e = Ereignis()
         while True:
             X.XNextEvent(d, C.byref(e))
-            if e.type == 2:
-                rueckruf()
+            if e.type == 2 and e.taste.keycode in codes:
+                codes[e.taste.keycode]()
 
     threading.Thread(target=warte, daemon=True).start()

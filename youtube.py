@@ -56,7 +56,8 @@ def erneuere():
 class Spieler:
     """mpv im Fenster xid, gesteuert über einen lokalen Anschluss."""
 
-    def __init__(self, xid, kennung):
+    def __init__(self, xid, kennung, ab=0):
+        self.zeit, self.lang, self.lief = ab, 0, False
         self.ordner = tempfile.mkdtemp(prefix="launcher-mpv-")
         self.weg = os.path.join(self.ordner, "mpv")
         self.log = open(os.path.join(self.ordner, "log"), "w+")
@@ -64,7 +65,7 @@ class Spieler:
         self.p = subprocess.Popen(
             ["mpv", "--no-config", f"--wid={xid}", f"--input-ipc-server={self.weg}", "--no-input-default-bindings", "--input-vo-keyboard=no",
              "--no-input-cursor", "--no-osc", "--osd-level=0", "--cursor-autohide=no", "--hwdec=auto-safe", "--force-window=immediate",
-             "--volume=100", "--ytdl=yes", f"--script-opts=ytdl_hook-ytdl_path={YTDLP}",
+             "--volume=100", f"--start={int(ab)}", "--ytdl=yes", f"--script-opts=ytdl_hook-ytdl_path={YTDLP}",
              "--ytdl-format=bv*[height<=720][vcodec^=avc1]+ba/b[height<=720]/bv*[height<=720]+ba/b",
              f"https://www.youtube.com/watch?v={kennung}"], stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log)
 

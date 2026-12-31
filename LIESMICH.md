@@ -13,6 +13,11 @@ Gebraucht wird eine normale Sitzung mit X11, mit Wayland geht es nicht.
 
 Beim Einrichten kommt die Frage, ob der Computer **ohne Passwort** starten und entsperren soll. Ohne ein ausdrückliches Ja bleibt alles, wie es ist. Mit Ja kann jeder, der an das Gerät kommt, alles darauf öffnen. Später einschalten: `bash passwort-weg.sh` (schreibt `~/passwort-bericht.txt`), wieder zurück: `bash passwort-weg.sh --zurueck`.
 
+## Mit dem USB-Stick aktualisieren
+Den neuen Ordner auf den Stick kopieren, Stick einstecken und **Strg+Umschalt+F11** drücken. Der Launcher holt sich die neue Fassung und startet neu. Einstellungen bleiben erhalten. Ist auf dem Stick etwas kaputt, bleibt die alte Fassung.
+
+Das geht erst, wenn diese Fassung einmal mit `bash installieren.sh` eingerichtet ist. Wer an Tastatur und USB-Anschluss kommt, kann so auch eigene Programme einspielen.
+
 ## Gut zu wissen
 - Beim ersten Mal gilt die Sprache des Computers, sonst Englisch. Ändern: Optionen → „Sprache / Language“. Mail-Anbieter, Themen und Tastaturen wechseln mit, solange du sie nicht selbst geändert hast.
 - YouTube läuft in einem eigenen Player (mpv und yt-dlp). yt-dlp erneuert sich von selbst.

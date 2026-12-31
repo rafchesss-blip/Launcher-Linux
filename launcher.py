@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Einfacher Startbildschirm für Linux Mint. Beenden: Strg+Umschalt+F12."""
+"""Einfacher Startbildschirm für Linux Mint. Beenden: Strg+Umschalt+F12, vom Stick aktualisieren: Strg+Umschalt+F11."""
 import os
 import signal
 import subprocess
@@ -16,6 +16,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GdkX11", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk
 
+import aktualisieren
 import system
 import texte
 import wetter
@@ -167,7 +168,10 @@ class Launcher:
         self.takt()
         GLib.timeout_add(1000, self.takt)
         GLib.timeout_add(400, self.fenster_takt)
-        tastenkombi(lambda: GLib.idle_add(self.beenden))
+        self.holt_neues = False
+        tastenkombi({0xFFC9: lambda: GLib.idle_add(self.beenden), 0xFFC8: lambda: GLib.idle_add(self.aktualisiere)})
+        if "--aktualisiert" in sys.argv:
+            self.hinweis(t("Обновлено", "Aktualisiert", "Updated"), t("Флешку можно вынуть", "Der Stick kann jetzt raus", "You can remove the stick now"), True, 8)
 
     # ---------- Bausteine ----------
     def schrift(self, was, px, lage=0.0, art=""):
@@ -523,7 +527,7 @@ class Launcher:
         self.zeige("video")
 
     def yt_spiele(self, v):
-        self.film = v
+        self.film, self.film_versuch = v, 1
         self.zeige("film")
 
     def baue_film(self, f):
@@ -563,45 +567,61 @@ class Launcher:
                 return False
             self.leinwand.realize()
             self.leinwand.get_window().ensure_native()
-            self.spieler = youtube.Spieler(self.leinwand.get_window().get_xid(), self.film["id"])
-            GLib.timeout_add(400, self.film_takt, self.spieler)
+            self.film_los()
             return False
         GLib.timeout_add(150, los)
+
+    def film_los(self, ab=0):
+        self.spieler = youtube.Spieler(self.leinwand.get_window().get_xid(), self.film["id"], ab)
+        GLib.timeout_add(400, self.film_takt, self.spieler)
 
     def film_takt(self, spieler):
         if self.spieler is not spieler:
             return False
         ende, stand = spieler.ende(), spieler.stand()
         if ende is not None or (stand is None and time.monotonic() - spieler.start > 60 and not self.film_lief()):
-            lief = self.film_lief()
+            # YouTube lehnt vor allem lange Videos ab und zu grundlos ab (403). Mit einer frischen Adresse geht es dann.
+            fehlt = not ende or (spieler.lang and spieler.zeit < spieler.lang - 15)
+            if fehlt and self.film_versuch < 4:
+                self.film_versuch += 1
+                spieler.schluss()
+                print("mpv, neuer Versuch:", spieler.letztes, file=sys.stderr, flush=True)
+                self.film_zeit.set_text(t("Загрузка…", "Lädt…", "Loading…"))
+                self.film_los(spieler.zeit)
+                return False
             self.zeige("video")
-            if not ende and not lief:
+            if fehlt:
                 self.yt_neu = 0
                 print("mpv:", spieler.letztes, file=sys.stderr, flush=True)
                 self.hinweis(t("Видео не открывается", "Video geht nicht", "Video won't open"), t("Выберите другое", "Bitte ein anderes wählen", "Please choose another one"), False, 8)
             return False
         if stand:
             if not self.film_lief():
-                spieler.lief = True
+                spieler.lief, spieler.ab = True, stand[0]
                 alt = [v for v in self.werte["zuletzt"] if v["id"] != self.film["id"]]
                 self.werte["zuletzt"] = ([self.film] + alt)[:6]
                 system.sichere(self.werte)
             zeit, lang, pause = stand
+            spieler.zeit, spieler.lang = zeit, lang
+            if zeit > spieler.ab + 30:
+                self.film_versuch = 1                         # läuft wieder richtig
             self.balken.set_fraction(min(1, zeit / lang) if lang else 0)
             self.film_zeit.set_text(f"{youtube.dauer(zeit)} / {youtube.dauer(lang)}" if lang else youtube.dauer(zeit))
             self.pause.get_child().set_text(t("Играть", "Weiter", "Play") if pause else t("Пауза", "Pause", "Pause"))
         return True
 
     def film_lief(self):
-        return getattr(self.spieler, "lief", False)
+        return bool(self.spieler and self.spieler.lief)
 
     def halte_an(self):
         if self.spieler:
             self.spieler.ruf("cycle", "pause")
 
     def springe(self, wert, art="relative"):
-        if self.spieler:
-            self.spieler.ruf("seek", wert, art)
+        s = self.spieler
+        if s:
+            s.ruf("seek", wert, art)
+            s.zeit = max(0, s.zeit + wert if art == "relative" else s.lang * wert / 100)
 
     def film_ton(self, d):
         t = system.ton()
@@ -955,6 +975,39 @@ class Launcher:
             self.blaettere(-1 if e.keyval == Gdk.KEY_Left else 1)
             return True
         return False
+
+    def aktualisiere(self):
+        """Strg+Umschalt+F11: neue Fassung vom USB-Stick holen und neu starten."""
+        if self.holt_neues:
+            return
+        if self.app:
+            return self.hinweis(t("Сначала закройте программу", "Erst das Programm schließen", "Close the program first"), t("Потом ещё раз Ctrl+Shift+F11", "Dann noch einmal Strg+Umschalt+F11", "Then press Ctrl+Shift+F11 again"), False, 8)
+        self.holt_neues = True
+        self.hinweis(t("Обновление…", "Aktualisiere…", "Updating…"), t("Не вынимайте флешку", "Den Stick bitte stecken lassen", "Please leave the stick in"), True, 0)
+
+        def tu():
+            try:
+                aktualisieren.hole(aktualisieren.finde())
+                return "gut"
+            except aktualisieren.KeinStick:
+                return "kein"
+
+        def fertig(ergebnis):
+            self.holt_neues = False
+            if ergebnis == "gut":
+                return self.neustart()
+            if ergebnis == "kein":
+                return self.hinweis(t("Флешка не найдена", "Kein Stick gefunden", "No stick found"), t("На ней должна быть папка лаунчера", "Der Launcher-Ordner muss darauf sein", "It must contain the launcher folder"), False, 0)
+            self.hinweis(t("Не обновилось", "Update ging nicht", "Update failed"), t("Осталась прежняя версия", "Die alte Fassung bleibt", "The old version is kept"), False, 0)
+        self.nebenbei(tu, fertig)
+
+    def neustart(self):
+        if self.spieler:
+            self.spieler.schluss()
+        self.wach.setze(False)
+        system.entsperre_schreibtisch()
+        datei = str(aktualisieren.HIER / "launcher.py")
+        os.execv(sys.executable, [sys.executable, datei, "--aktualisiert"])
 
     def beenden(self):
         if self.spieler:

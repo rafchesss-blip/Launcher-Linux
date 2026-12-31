@@ -13,6 +13,11 @@ It needs a normal X11 session and does not work with Wayland.
 
 The installer asks whether the computer should start and unlock **without a password**. Unless you clearly say yes, nothing changes. If you say yes, anyone who gets hold of the device can open everything on it. To turn it on later: `bash passwort-weg.sh` (writes `~/passwort-bericht.txt`). To undo it: `bash passwort-weg.sh --zurueck`.
 
+## Update from a USB stick
+Copy the new folder onto the stick, plug it in and press **Ctrl+Shift+F11**. The launcher fetches the new version and restarts. Settings are kept. If something on the stick is broken, the old version stays.
+
+This works once this version has been installed with `bash installieren.sh`. Anyone with access to the keyboard and a USB port can also use it to install their own code.
+
 ## Good to know
 - The first start uses the language of the computer, or English if it is not supported. To change it: Settings → "Language". Mail provider, topics and keyboards change too, unless you have edited them yourself.
 - YouTube runs in its own player (mpv and yt-dlp). yt-dlp updates itself.
