@@ -1,6 +1,6 @@
 # Launcher für Linux Mint
 
-Einfacher Startbildschirm mit sieben großen Knöpfen auf Deutsch, Englisch oder Russisch. English: [README.md](README.md)
+Einfacher Startbildschirm mit großen Knöpfen auf Deutsch, Englisch oder Russisch. English: [README.md](README.md)
 
 **Raus geht es nur mit Strg+Umschalt+F12.**
 
@@ -21,6 +21,7 @@ Das geht erst, wenn diese Fassung einmal mit `bash installieren.sh` eingerichtet
 ## Gut zu wissen
 - Beim ersten Mal gilt die Sprache des Computers, sonst Englisch. Ändern: Optionen → „Sprache / Language“. Mail-Anbieter, Themen und Tastaturen wechseln mit, solange du sie nicht selbst geändert hast.
 - YouTube läuft in einem eigenen Player (mpv und yt-dlp). yt-dlp erneuert sich von selbst.
+- Kurse merken sich Lektion und Stelle. Auch andere Videos ab 10 Minuten gehen dort weiter, wo sie aufgehört haben.
 - WhatsApp muss einmal mit dem Handy verbunden werden: Knopf öffnen, dann am Handy WhatsApp → „Verknüpfte Geräte“ → „Gerät hinzufügen“ und den QR-Code scannen.
 - Mail, WhatsApp, Gemini und Internet öffnen sich ohne Tabs und Adresszeile. Bei Firefox gibt es dafür ein eigenes Profil „launcher-linux“, die Anmeldungen werden beim ersten Mal übernommen.
 - Solange etwas offen ist, geht der Bildschirm nicht aus.
@@ -32,6 +33,7 @@ Das geht erst, wenn diese Fassung einmal mit `bash installieren.sh` eingerichtet
 - `sprachen`: Tastaturen, z. B. `["de", "us"]`, `sprache`: die gerade gewählte
 - `ort`: Stadt fürs Wetter. Auf `null` setzen, dann fragt der Launcher neu.
 - `seiten`: Adressen der Internet-Knöpfe (`post` = Mail, `wa` = WhatsApp, `ki` = Gemini, `netz` = Internet)
+- `kurse`: Knopf „Kurse“, höchstens drei YouTube-Playlists, z. B. `[{"name": "Englisch", "liste": "PL…", "bis": 20}]`. `bis` ist freiwillig und nimmt nur die ersten Videos. `[]` = kein Knopf. Voreingestellt nur auf Russisch.
 - `themen`: Knöpfe über den YouTube-Videos, höchstens sechs
 
 | Standard | Deutsch | Englisch | Russisch |

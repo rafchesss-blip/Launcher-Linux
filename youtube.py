@@ -43,6 +43,20 @@ def suche(worte, seite=0, je=6):
     return liste
 
 
+def kurs(liste, bis=None):
+    """Alle Lektionen einer Playlist: [{id, titel, dauer}]"""
+    aus = subprocess.run([sys.executable, str(YTDLP), "--flat-playlist", "-J", "--no-warnings", "--extractor-args", f"youtube:lang={texte.aktiv}",
+                          "-I", f"1:{bis or 300}", f"https://www.youtube.com/playlist?list={liste}"], capture_output=True, text=True, timeout=60)
+    if aus.returncode:
+        raise RuntimeError(aus.stderr.strip()[-300:])
+    # Gelöschte und private Videos haben keine Dauer
+    da = [{"id": v["id"], "titel": v.get("title") or "", "dauer": dauer(v["duration"])}
+          for v in json.loads(aus.stdout).get("entries") or [] if v and v.get("id") and v.get("duration")]
+    if not da:
+        raise RuntimeError("Kurs ist leer")
+    return da
+
+
 def vorschau(kennung):
     with urllib.request.urlopen(f"https://i.ytimg.com/vi/{kennung}/hqdefault.jpg", timeout=15) as a:
         return a.read()
@@ -56,7 +70,7 @@ def erneuere():
 class Spieler:
     """mpv im Fenster xid, gesteuert über einen lokalen Anschluss."""
 
-    def __init__(self, xid, kennung, ab=0):
+    def __init__(self, xid, kennung, ab=0, tempo=1):
         self.zeit, self.lang, self.lief = ab, 0, False
         self.ordner = tempfile.mkdtemp(prefix="launcher-mpv-")
         self.weg = os.path.join(self.ordner, "mpv")
@@ -65,7 +79,7 @@ class Spieler:
         self.p = subprocess.Popen(
             ["mpv", "--no-config", f"--wid={xid}", f"--input-ipc-server={self.weg}", "--no-input-default-bindings", "--input-vo-keyboard=no",
              "--no-input-cursor", "--no-osc", "--osd-level=0", "--cursor-autohide=no", "--hwdec=auto-safe", "--force-window=immediate",
-             "--volume=100", f"--start={int(ab)}", "--ytdl=yes", f"--script-opts=ytdl_hook-ytdl_path={YTDLP}",
+             "--volume=100", f"--start={int(ab)}", f"--speed={tempo}", "--ytdl=yes", f"--script-opts=ytdl_hook-ytdl_path={YTDLP}",
              "--ytdl-format=bv*[height<=720][vcodec^=avc1]+ba/b[height<=720]/bv*[height<=720]+ba/b",
              f"https://www.youtube.com/watch?v={kennung}"], stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log)
 

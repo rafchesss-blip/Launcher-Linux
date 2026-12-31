@@ -17,6 +17,7 @@ gi.require_version("GdkX11", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk
 
 import aktualisieren
+import kurse
 import system
 import texte
 import wetter
@@ -32,7 +33,7 @@ def name(art, werte):
     if art == "post":
         eigen = werte["seiten"]["post"] != system.JE_SPRACHE[texte.aktiv]["seiten"]["post"]
         return t("Mail.ru", "E-Mail" if eigen else "GMX", "Email" if eigen else "Gmail")
-    return {"wa": "WhatsApp", "ki": "Gemini", "video": "YouTube", "netz": t("Интернет", "Internet", "Internet"),
+    return {"wa": "WhatsApp", "ki": "Gemini", "video": "YouTube", "kurse": t("Курсы", "Kurse", "Courses"), "netz": t("Интернет", "Internet", "Internet"),
             "foto": t("Фото", "Fotos", "Photos"), "einst": t("Настройки", "Optionen", "Settings"),
             "wetter": t("Погода", "Wetter", "Weather")}[art]
 
@@ -45,6 +46,7 @@ BILDER = {
           '<g fill="F" stroke="none"><circle cx="-30" cy="-9" r="8"/><circle cy="-9" r="8"/><circle cx="30" cy="-9" r="8"/></g>',
     "netz": '<circle r="58"/><ellipse rx="25" ry="58"/><path d="M-58 0H58"/>',
     "video": '<rect x="-66" y="-46" width="132" height="92" rx="20"/><path fill="F" d="M-13-19V19L21 0Z"/>',
+    "kurse": '<path d="M0-30L-66-2L0 26L66-2Z"/><path d="M-38 14V40C-20 56 20 56 38 40V14M66-2V34"/>',
     "foto": '<rect x="-64" y="-50" width="128" height="100" rx="10"/><path d="M-60 34L-20-8L10 24L30 6L60 34"/><circle cx="30" cy="-22" r="9"/>',
     "einst": '<path d="M-60-36H60M-60 0H60M-60 36H60"/><g fill="F"><circle cx="-24" cy="-36" r="11"/><circle cx="28" r="11"/><circle cx="-6" cy="36" r="11"/></g>',
     "aus": '<path d="M-25-36A44 44 0 1 0 25-36M0-52V-4"/>',
@@ -70,7 +72,7 @@ button { padding: 0; margin: 0; min-height: 0; min-width: 0; border: Rpx solid t
 button label { color: white; }
 button:hover { border-color: rgba(255,255,255,.55); } button:focus { border-color: #F5B700; }
 button.post { background: #1A5FB4; } button.wa { background: #12663A; } button.ki { background: #5A3E9E; } button.netz { background: #0B6B62; }
-button.video, button.rot { background: #B3261E; } button.foto { background: #855000; } button.einst { background: #46555E; }
+button.video, button.rot { background: #B3261E; } button.foto { background: #855000; } button.einst { background: #46555E; } button.kurse { background: #1A5FB4; }
 button.hell { background: white; border-color: #8A9AA3; } button.hell label { color: #17272F; }
 button.hell:hover { border-color: #17272F; } button.hell:focus { border-color: #F5B700; }
 button.gewaehlt { background: #0B6B62; border-color: #0B6B62; } button.gewaehlt label { color: white; }
@@ -145,6 +147,8 @@ class Launcher:
         self.wach, self.spieler = system.Wachhalter(), None
         self.yt = {"worte": "", "seite": 0, "liste": None, "lauf": 0}
         self.yt_neu = time.monotonic() + 60
+        self.film_kurs, self.film_tempo, self.film_gemerkt = None, 1, 0
+        self.kurs, self.kurs_listen, self.kurs_seite, self.kurs_lauf = None, {}, 0, 0
         self.fotos, self.foto_nr = [], 0
         self.netz = Gio.NetworkMonitor.get_default()
 
@@ -197,7 +201,9 @@ class Launcher:
         return Gtk.Image.new_from_pixbuf(lader.get_pixbuf())
 
     def zeige(self, seite):
+        self.kurs_lauf += 1                                  # laufendes Laden verwerfen
         if self.spieler:
+            self.merke_stelle()
             self.spieler.schluss()
             self.spieler = None
         self.wach.setze(seite != "start")
@@ -210,7 +216,8 @@ class Launcher:
         stil = self.w.get_style_context()
         (stil.add_class if seite in ("foto", "film") else stil.remove_class)("dunkel")
         {"start": self.baue_start, "einst": self.baue_einst, "foto": self.baue_foto, "wetter": self.baue_wetter,
-         "video": self.baue_video, "film": self.baue_film}[seite](f)
+         "video": self.baue_video, "film": self.baue_film,
+         "kurse": self.baue_kurse, "kurs": self.baue_kurs, "kurs_ende": self.baue_kurs_ende}[seite](f)
         self.boden = f
         self.lagen.add(f)
         f.show_all()
@@ -233,8 +240,12 @@ class Launcher:
             k = self.kachel(f, art, 72 + i * 601, 226, 574, 420, 92, dazu)
             if i == 0:
                 GLib.idle_add(lambda erste=k: self.seite == "start" and not self.schleier and erste.grab_focus() and False)
-        for i, art in enumerate(("netz", "video", "foto", "einst")):
-            self.kachel(f, art, 72 + i * 451, 674, 423, 334, 66)
+        if self.werte["kurse"] and youtube.bereit():
+            for i, art in enumerate(("netz", "video", "kurse", "foto", "einst")):
+                self.kachel(f, art, 72 + i * 361, 674, 332, 334, 50)
+        else:
+            for i, art in enumerate(("netz", "video", "foto", "einst")):
+                self.kachel(f, art, 72 + i * 451, 674, 423, 334, 66)
 
     def kachel(self, f, art, x, y, b, h, px, dazu=""):
         k, innen = Gtk.Button(), Flaeche(self)
@@ -256,8 +267,8 @@ class Launcher:
         if not self.netz.get_network_available():
             return self.hinweis(t("Нет интернета", "Kein Internet", "No internet"),
                                 t("Проверьте кабель или Wi-Fi", "Kabel oder WLAN prüfen", "Check the cable or Wi-Fi"), False, 8, "netz")
-        if art == "video" and youtube.bereit():
-            return self.zeige("video")
+        if art == "kurse" or art == "video" and youtube.bereit():
+            return self.zeige(art)
         befehl = system.browser_befehl(self.werte["browser"], self.werte["seiten"][art])
         try:
             subprocess.Popen(befehl, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -526,17 +537,120 @@ class Launcher:
         self.yt.update(worte="", seite=0, liste=list(self.werte["zuletzt"]))
         self.zeige("video")
 
-    def yt_spiele(self, v):
+    def yt_spiele(self, v, kurs=None):
         self.film, self.film_versuch = v, 1
+        self.film_tempo = self.film_tempo if kurs and kurs == self.film_kurs else 1
+        self.film_kurs = kurs
         self.zeige("film")
+
+    def film_weg(self):
+        """Vom Film zurück dorthin, wo er gestartet wurde."""
+        self.zeige("kurs" if self.film_kurs else "video")
+
+    def merke_stelle(self):
+        s = self.spieler
+        if s and s.lief:
+            kurse.merke(self.werte, self.film["id"], s.zeit, s.lang, self.film_kurs)
+            system.sichere(self.werte)
+
+    # ---------- Kurse ----------
+    def baue_kurse(self, f):
+        self.kopf(f, name("kurse", self.werte))
+        for i, k in enumerate(self.werte["kurse"][:3]):
+            y, st = 160 + i * 300, kurse.stand(self.werte, k["liste"])
+            f.kasten("karte", 72, y, 1776, 272)
+            f.text(k["name"], 72, 120, y + 36, 760, 110)
+            f.text(t(f"Урок {st['nr']} из {st['anzahl']}", f"Lektion {st['nr']} von {st['anzahl']}", f"Lesson {st['nr']} of {st['anzahl']}") if st["nr"] else
+                   t("Ещё не начат", "Noch nicht angefangen", "Not started yet"), 46, 122, y + 150, 760, 80, art="leise")
+            f.knopf("video", lambda k=k: self.kurs_lade(k, True), 900, y + 56, 480, 160,
+                    t("Продолжить", "Weiter", "Continue") if st["nr"] else t("Начать", "Anfangen", "Start"), 62)
+            f.knopf("hell", lambda k=k: self.kurs_lade(k), 1404, y + 56, 400, 160, t("Все уроки", "Alle Lektionen", "All lessons"), 46)
+
+    def kurs_lade(self, k, los=False):
+        """Lektionen holen, dann weiterlernen (los) oder die Liste zeigen."""
+        def da(liste):
+            if lauf != self.kurs_lauf:
+                return
+            if not liste:
+                self.weg_schleier()
+                self.yt_neu = 0
+                return self.hinweis(t("Курс не открылся", "Kurs geht nicht auf", "Course won't open"), t("Попробуйте ещё раз", "Bitte noch einmal versuchen", "Please try again"), False, 8)
+            self.kurs, self.kurs_listen[k["liste"]] = k, liste
+            nr = kurse.naechste(liste, kurse.stand(self.werte, k["liste"]))
+            self.kurs_seite = nr // 7
+            self.kurs_spiele(nr) if los else self.zeige("kurs")
+        lauf = self.kurs_lauf
+        if k["liste"] in self.kurs_listen:
+            return da(self.kurs_listen[k["liste"]])
+        self.zeig_schleier(t("Загрузка…", "Lädt…", "Loading…"))
+        self.nebenbei(lambda: youtube.kurs(k["liste"], k.get("bis")), da)
+
+    def kurs_spiele(self, nr):
+        liste = self.kurs_listen[self.kurs["liste"]]
+        kurse.stand(self.werte, self.kurs["liste"]).update(video=liste[nr]["id"], nr=nr + 1, anzahl=len(liste))
+        system.sichere(self.werte)
+        self.kurs_seite = nr // 7
+        self.yt_spiele(liste[nr], self.kurs["liste"])
+
+    def baue_kurs(self, f):
+        self.kopf(f, self.kurs["name"])
+        liste, st = self.kurs_listen[self.kurs["liste"]], kurse.stand(self.werte, self.kurs["liste"])
+        weiter = kurse.naechste(liste, st)
+        for i, v in enumerate(liste[self.kurs_seite * 7:][:7]):
+            nr, y = self.kurs_seite * 7 + i, 150 + i * 130
+            k, innen = Gtk.Button(), Flaeche(self)
+            k.get_style_context().add_class("hell")
+            k.connect("clicked", lambda _, nr=nr: self.kurs_spiele(nr))
+            innen.text("✓" if v["id"] in st["fertig"] else "▶" if nr == weiter else "", 54, 24, 0, 70, 106, 0.5, "blau")
+            innen.text(str(nr + 1), 50, 100, 0, 90, 106, 0.5)
+            titel = innen.text(v["titel"], 38, 206, 0, 1130, 106)
+            titel.set_ellipsize(3)
+            titel.set_max_width_chars(1)
+            innen.text(v["dauer"], 38, 1350, 0, 170, 106, 1.0, "leise")
+            k.add(innen)
+            f.leg(k, 72, y, 1560, 114)
+            if nr == weiter:
+                GLib.idle_add(lambda k=k: self.boden is f and k.grab_focus() and False)
+        if self.kurs_seite:
+            f.knopf("hell", lambda: self.kurs_blaettere(-1), 1656, 150, 192, 436, "▲", 80)
+        if (self.kurs_seite + 1) * 7 < len(liste):
+            f.knopf("hell", lambda: self.kurs_blaettere(1), 1656, 608, 192, 436, "▼", 80)
+
+    def kurs_blaettere(self, d):
+        self.kurs_seite += d
+        self.zeige("kurs")
+
+    def baue_kurs_ende(self, f):
+        self.kopf(f, self.kurs["name"])
+        liste, st = self.kurs_listen[self.kurs["liste"]], kurse.stand(self.werte, self.kurs["liste"])
+        alles = all(v["id"] in st["fertig"] for v in liste)
+        f.text(t("Курс пройден!", "Kurs geschafft!", "Course finished!") if alles else t("Урок пройден", "Lektion geschafft", "Lesson finished"), 110, 72, 230, 1776, 180, 0.5)
+        if not alles:
+            nr = kurse.naechste(liste, st)
+            titel = f.text(f"{nr + 1}. {liste[nr]['titel']}", 44, 172, 420, 1576, 90, 0.5, "leise")
+            titel.set_ellipsize(3)
+            titel.set_max_width_chars(1)
+            weiter = f.knopf("video", lambda: self.kurs_spiele(nr), 460, 550, 1000, 200, t("Следующий урок", "Nächste Lektion", "Next lesson"), 80)
+            GLib.idle_add(lambda: self.boden is f and weiter.grab_focus() and False)
+        f.knopf("hell", lambda: self.zeige("kurs"), 660, 800, 600, 140, t("Все уроки", "Alle Lektionen", "All lessons"), 56)
+
+    def film_langsam(self):
+        self.film_tempo = 1 if self.film_tempo != 1 else .75
+        if self.spieler:
+            self.spieler.ruf("set_property", "speed", self.film_tempo)
+        stil = self.tempo_knopf.get_style_context()
+        (stil.add_class if self.film_tempo != 1 else stil.remove_class)("gewaehlt")
 
     def baue_film(self, f):
         self.film_teile = []
         f.kasten("kopf", 0, 0, 1920, 124)
         self.uhren.append(f.text("", 60, 1560, 0, 324, 124, 1.0))
         f.knopf("", lambda: self.zeige("start"), 20, 14, 320, 96, t("Домой", "Start", "Home"), 50, "haus")
-        f.knopf("hell", lambda: self.zeige("video"), 360, 14, 230, 96, t("Назад", "Zurück", "Back"), 46)
-        titel = f.text(self.film["titel"], 38, 620, 0, 960, 124)
+        f.knopf("hell", self.film_weg, 360, 14, 230, 96, t("Назад", "Zurück", "Back"), 46)
+        titel = f.text(self.film["titel"], 38, 620, 0, 640 if self.film_kurs else 960, 124)
+        if self.film_kurs:
+            self.tempo_knopf = f.knopf("hell" + (" gewaehlt" if self.film_tempo != 1 else ""), self.film_langsam, 1284, 14, 290, 96,
+                                       t("Медленнее", "Langsamer", "Slower"), 44)
         titel.set_ellipsize(3)
         titel.set_max_width_chars(1)
         f.kasten("kopf", 0, 912, 1920, 168)
@@ -567,12 +681,12 @@ class Launcher:
                 return False
             self.leinwand.realize()
             self.leinwand.get_window().ensure_native()
-            self.film_los()
+            self.film_los(kurse.stelle(self.werte, self.film["id"]))
             return False
         GLib.timeout_add(150, los)
 
     def film_los(self, ab=0):
-        self.spieler = youtube.Spieler(self.leinwand.get_window().get_xid(), self.film["id"], ab)
+        self.spieler = youtube.Spieler(self.leinwand.get_window().get_xid(), self.film["id"], ab, self.film_tempo)
         GLib.timeout_add(400, self.film_takt, self.spieler)
 
     def film_takt(self, spieler):
@@ -589,7 +703,7 @@ class Launcher:
                 self.film_zeit.set_text(t("Загрузка…", "Lädt…", "Loading…"))
                 self.film_los(spieler.zeit)
                 return False
-            self.zeige("video")
+            self.zeige("kurs_ende") if self.film_kurs and not fehlt else self.film_weg()
             if fehlt:
                 self.yt_neu = 0
                 print("mpv:", spieler.letztes, file=sys.stderr, flush=True)
@@ -598,13 +712,17 @@ class Launcher:
         if stand:
             if not self.film_lief():
                 spieler.lief, spieler.ab = True, stand[0]
-                alt = [v for v in self.werte["zuletzt"] if v["id"] != self.film["id"]]
-                self.werte["zuletzt"] = ([self.film] + alt)[:6]
-                system.sichere(self.werte)
+                if not self.film_kurs:
+                    alt = [v for v in self.werte["zuletzt"] if v["id"] != self.film["id"]]
+                    self.werte["zuletzt"] = ([self.film] + alt)[:6]
+                    system.sichere(self.werte)
             zeit, lang, pause = stand
             spieler.zeit, spieler.lang = zeit, lang
             if zeit > spieler.ab + 30:
                 self.film_versuch = 1                         # läuft wieder richtig
+            if time.monotonic() > self.film_gemerkt + 20:
+                self.film_gemerkt = time.monotonic()
+                self.merke_stelle()                           # falls der Computer einfach ausgeht
             self.balken.set_fraction(min(1, zeit / lang) if lang else 0)
             self.film_zeit.set_text(f"{youtube.dauer(zeit)} / {youtube.dauer(lang)}" if lang else youtube.dauer(zeit))
             self.pause.get_child().set_text(t("Играть", "Weiter", "Play") if pause else t("Пауза", "Pause", "Pause"))
@@ -956,7 +1074,7 @@ class Launcher:
             return True
         if self.seite == "film":
             if e.keyval == Gdk.KEY_Escape:
-                self.film_gross() if self.film_ist_gross else self.zeige("video")
+                self.film_gross() if self.film_ist_gross else self.film_weg()
                 return True
             if e.keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
                 self.springe(-10 if e.keyval == Gdk.KEY_Left else 10)
@@ -967,9 +1085,10 @@ class Launcher:
         if e.keyval == Gdk.KEY_Escape and not self.app:
             if self.schleier:
                 self.yt["lauf"] += 1                          # laufende Suche verwerfen
+                self.kurs_lauf += 1
                 self.weg_schleier()
             elif self.seite != "start":
-                self.zeige("start")
+                self.zeige("kurse" if self.seite in ("kurs", "kurs_ende") else "start")
             return True
         if self.seite == "foto" and e.keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
             self.blaettere(-1 if e.keyval == Gdk.KEY_Left else 1)
@@ -1003,6 +1122,7 @@ class Launcher:
 
     def neustart(self):
         if self.spieler:
+            self.merke_stelle()
             self.spieler.schluss()
         self.wach.setze(False)
         system.entsperre_schreibtisch()
@@ -1011,6 +1131,7 @@ class Launcher:
 
     def beenden(self):
         if self.spieler:
+            self.merke_stelle()
             self.spieler.schluss()
         self.wach.setze(False)
         system.entsperre_schreibtisch()

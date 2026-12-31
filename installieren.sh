@@ -25,7 +25,7 @@ sudo apt-get install -y mpv python3-gi gir1.2-gtk-3.0 pulseaudio-utils x11-xkb-u
 
 mkdir -p "$ZIEL" "$KONF/autostart" "$KONF/launcher-linux"
 rm -f "$ZIEL"/maus-*.sh
-cp "$QUELLE"/{launcher.py,aktualisieren.py,texte.py,system.py,wetter.py,youtube.py,x11.py,yt-dlp,start.sh,entfernen.sh,passwort-weg.sh} "$ZIEL/"
+cp "$QUELLE"/{launcher.py,aktualisieren.py,kurse.py,texte.py,system.py,wetter.py,youtube.py,x11.py,yt-dlp,start.sh,entfernen.sh,passwort-weg.sh} "$ZIEL/"
 chmod +x "$ZIEL"/*.sh "$ZIEL/launcher.py" "$ZIEL/yt-dlp"
 
 # ---------- Ohne Passwort? Nur auf ausdrücklichen Wunsch ----------
