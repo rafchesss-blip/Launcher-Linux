@@ -267,7 +267,7 @@ class Launcher:
         if not self.netz.get_network_available():
             return self.hinweis(t("Нет интернета", "Kein Internet", "No internet"),
                                 t("Проверьте кабель или Wi-Fi", "Kabel oder WLAN prüfen", "Check the cable or Wi-Fi"), False, 8, "netz")
-        if art == "kurse" or art == "video" and youtube.bereit():
+        if art == "kurse" or art == "video" and self.werte["youtube"] == "player" and youtube.bereit():
             return self.zeige(art)
         befehl = system.browser_befehl(self.werte["browser"], self.werte["seiten"][art])
         try:

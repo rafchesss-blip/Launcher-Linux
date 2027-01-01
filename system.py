@@ -48,6 +48,7 @@ def standard(oberflaeche):
         "oberflaeche": oberflaeche,          # Sprache der Knöpfe: de, en oder ru
         "browser": "",                       # leer = der eingestellte Standard-Browser
         "ort": None,                         # für das Wetter: name, breite, laenge
+        "youtube": "browser",                # YouTube-Knopf: browser = normale Seite, player = eigener Player
         "zuletzt": [],                       # zuletzt gesehene Videos
         "stellen": {},                       # wo lange Videos aufgehört haben: Video -> Sekunde
         "lernstand": {},                     # je Kurs: letzte Lektion und fertige Lektionen
