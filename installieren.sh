@@ -21,12 +21,12 @@ s "Jetzt kommt einmal die Frage nach dem Passwort dieses Computers (beim Tippen 
 sudo -v
 sudo apt-get update || s "Hinweis: Die Paketliste konnte nicht ganz erneuert werden." \
     "Note: The package list could not be fully updated." "Внимание: список пакетов обновлён не полностью."
-sudo apt-get install -y mpv python3-gi gir1.2-gtk-3.0 pulseaudio-utils x11-xkb-utils libxtst6
+sudo apt-get install -y python3-gi gir1.2-gtk-3.0 pulseaudio-utils x11-xkb-utils libxtst6
 
 mkdir -p "$ZIEL" "$KONF/autostart" "$KONF/launcher-linux"
-rm -f "$ZIEL"/maus-*.sh
-cp "$QUELLE"/{launcher.py,aktualisieren.py,kurse.py,texte.py,system.py,wetter.py,youtube.py,x11.py,yt-dlp,start.sh,entfernen.sh,passwort-weg.sh} "$ZIEL/"
-chmod +x "$ZIEL"/*.sh "$ZIEL/launcher.py" "$ZIEL/yt-dlp"
+rm -f "$ZIEL"/maus-*.sh "$ZIEL"/{youtube.py,kurse.py,yt-dlp}
+cp "$QUELLE"/{launcher.py,aktualisieren.py,texte.py,system.py,wetter.py,x11.py,start.sh,entfernen.sh,passwort-weg.sh} "$ZIEL/"
+chmod +x "$ZIEL"/*.sh "$ZIEL/launcher.py"
 
 # ---------- Ohne Passwort? Nur auf ausdrücklichen Wunsch ----------
 echo

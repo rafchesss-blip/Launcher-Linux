@@ -2,16 +2,15 @@
 import getpass
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-PFLICHT = ("launcher.py", "youtube.py", "system.py", "start.sh", "yt-dlp")
+PFLICHT = ("launcher.py", "system.py", "x11.py", "start.sh")
+ALT = ("youtube.py", "kurse.py", "yt-dlp")          # gab es nur in älteren Fassungen
 
 
 class KeinStick(Exception):
@@ -51,14 +50,6 @@ def finde(wurzeln=None):
     return max(da)[1]
 
 
-def ytdlp_fassung(datei):
-    try:
-        with zipfile.ZipFile(datei) as z:
-            return tuple(map(int, re.search(r"__version__ = '([\d.]+)'", z.read("yt_dlp/version.py").decode())[1].split(".")))
-    except (OSError, KeyError, TypeError, ValueError, zipfile.BadZipFile):
-        return ()
-
-
 def hole(quelle, ziel=HIER):
     """Kopieren, prüfen, ersetzen. Bei einem Fehler bleibt die alte Fassung unberührt."""
     if (ziel / ".git").exists():
@@ -66,12 +57,10 @@ def hole(quelle, ziel=HIER):
     neu = Path(tempfile.mkdtemp(prefix=".neu-", dir=ziel))      # gleiches Laufwerk, damit das Ersetzen in einem Zug geht
     try:
         # Alles mitnehmen, auch Dateien, die diese Fassung noch nicht kennt
-        for d in [*quelle.glob("*.py"), *quelle.glob("*.sh"), quelle / "yt-dlp"]:
+        for d in [*quelle.glob("*.py"), *quelle.glob("*.sh")]:
             if not d.name.startswith("."):
                 shutil.copyfile(d, neu / d.name)
                 (neu / d.name).chmod(0o755 if d.suffix != ".py" or d.name == "launcher.py" else 0o644)
-        if not ytdlp_fassung(neu / "yt-dlp"):
-            raise RuntimeError("yt-dlp auf dem Stick ist beschädigt")
         for d in neu.glob("*.sh"):
             subprocess.run(["bash", "-n", str(d)], check=True, capture_output=True, timeout=10)
         for d in neu.glob("*.py"):
@@ -79,11 +68,12 @@ def hole(quelle, ziel=HIER):
         p = subprocess.run([sys.executable, "-B", "-c", "import launcher"], cwd=neu, capture_output=True, text=True, timeout=30)
         if p.returncode:
             raise RuntimeError("Neue Fassung startet nicht: " + p.stderr[-500:])
-        if ytdlp_fassung(ziel / "yt-dlp") > ytdlp_fassung(neu / "yt-dlp"):
-            (neu / "yt-dlp").unlink()                           # hier hat es sich schon selbst weiter erneuert
         os.sync()
         for d in sorted(neu.iterdir(), key=lambda d: d.name == "launcher.py"):
             if d.is_file():
                 os.replace(d, ziel / d.name)
+        for name in ALT:
+            if not (quelle / name).exists():
+                (ziel / name).unlink(missing_ok=True)
     finally:
         shutil.rmtree(neu, ignore_errors=True)

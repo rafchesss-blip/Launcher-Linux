@@ -21,25 +21,21 @@ JE_SPRACHE = {                           # Standardwerte je Sprache der Oberflä
         "ki": "https://gemini.google.com/app?hl=ru",
         "netz": "https://www.google.com/?hl=ru",
         "video": "https://www.youtube.com/?hl=ru",
-    }, "themen": ["Фильмы", "Концерт", "Рецепты", "Юмор", "Сад и огород", "Природа"], "kurse": [         # Playlists von YouTube, „bis“ = nur die ersten Videos
-        {"name": "Английский", "liste": "PLAYuIoUhv3MlEQE6xEDwcQmB6T8O7yLlb"},
-        {"name": "Немецкий", "liste": "PLzv7bdvjhg7kceCzFo8_3hbFGbwpo1CVa", "bis": 32},
-        {"name": "Немецкий подробно", "liste": "PLCPtbv1YppMjOjCeHc_XzH9qZ0QbVFCX3", "bis": 28},
-    ]},
+    }},
     "de": {"sprachen": ["de", "us"], "sprache": "de", "seiten": {
         "post": "https://www.gmx.net/",
         "wa": "https://web.whatsapp.com/",
         "ki": "https://gemini.google.com/app?hl=de",
         "netz": "https://www.google.com/?hl=de",
         "video": "https://www.youtube.com/?hl=de",
-    }, "themen": ["Filme", "Konzert", "Rezepte", "Humor", "Garten", "Natur"], "kurse": []},
+    }},
     "en": {"sprachen": ["us", "gb"], "sprache": "us", "seiten": {
         "post": "https://mail.google.com/",
         "wa": "https://web.whatsapp.com/",
         "ki": "https://gemini.google.com/app?hl=en",
         "netz": "https://www.google.com/?hl=en",
         "video": "https://www.youtube.com/?hl=en",
-    }, "themen": ["Movies", "Concert", "Recipes", "Comedy", "Gardening", "Nature"], "kurse": []},
+    }},
 }
 
 
@@ -48,10 +44,6 @@ def standard(oberflaeche):
         "oberflaeche": oberflaeche,          # Sprache der Knöpfe: de, en oder ru
         "browser": "",                       # leer = der eingestellte Standard-Browser
         "ort": None,                         # für das Wetter: name, breite, laenge
-        "youtube": "browser",                # YouTube-Knopf: browser = normale Seite, player = eigener Player
-        "zuletzt": [],                       # zuletzt gesehene Videos
-        "stellen": {},                       # wo lange Videos aufgehört haben: Video -> Sekunde
-        "lernstand": {},                     # je Kurs: letzte Lektion und fertige Lektionen
         **json.loads(json.dumps(JE_SPRACHE[oberflaeche])),
     }
 
@@ -65,7 +57,8 @@ def lade():
         if oberflaeche in JE_SPRACHE:
             werte = standard(oberflaeche)
         werte["seiten"].update(eigene.pop("seiten", {}))
-        eigene.pop("maus_programm", None)
+        for k in ("maus_programm", "themen", "zuletzt", "youtube", "kurse", "stellen", "lernstand"):
+            eigene.pop(k, None)                                       # gab es nur in älteren Fassungen
         if werte["seiten"]["post"] == "https://e.mail.ru/inbox/":
             werte["seiten"]["post"] = "https://mail.ru/"              # alte Fassung zeigte nur das Postfach
         werte.update(eigene)
@@ -80,10 +73,6 @@ def wechsle(werte, oberflaeche):
     for k, adresse in neu["seiten"].items():
         if werte["seiten"].get(k) == alt["seiten"][k]:
             werte["seiten"][k] = adresse
-    if werte["themen"] == alt["themen"]:
-        werte["themen"] = neu["themen"]
-    if werte["kurse"] == alt["kurse"]:
-        werte["kurse"] = neu["kurse"]
     if neu["sprache"] not in werte["sprachen"]:
         werte["sprachen"] = neu["sprachen"]
     werte["sprache"], werte["oberflaeche"] = neu["sprache"], oberflaeche
@@ -92,8 +81,6 @@ def wechsle(werte, oberflaeche):
 def sichere(werte):
     ORDNER.mkdir(parents=True, exist_ok=True)
     neu = EINSTELLUNGEN.with_suffix(".neu")
-    if werte["kurse"] == JE_SPRACHE[werte["oberflaeche"]]["kurse"]:
-        werte = {k: w for k, w in werte.items() if k != "kurse"}      # Standard nicht festschreiben, ein Update kann ihn ändern
     neu.write_text(json.dumps(werte, ensure_ascii=False, indent=2) + "\n")
     neu.replace(EINSTELLUNGEN)
 
