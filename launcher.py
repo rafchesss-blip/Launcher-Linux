@@ -219,10 +219,12 @@ class Launcher:
         f.knopf("hell", self.frage_aus, 1030, 62, 372, 106, t("Выключить", "Ausschalten", "Shut down"), 42, "aus")
         self.wetter_knopf = f.knopf("hell", lambda: self.zeige("wetter"), 1426, 62, 422, 106)
         self.male_wetter_knopf()
-        for i, (art, dazu) in enumerate((("post", t("Новости, видео, почта", "E-Mails lesen", "Read your email")),
-                                         ("wa", t("Сообщения", "Nachrichten", "Messages")),
-                                         ("ki", t("Задать вопрос", "Fragen stellen", "Ask a question")))):
-            k = self.kachel(f, art, 72 + i * 601, 226, 574, 420, 92, dazu)
+        oben = [(art, dazu) for art, dazu in (("post", t("Новости, видео, почта", "E-Mails lesen", "Read your email")),
+                                              ("wa", t("Сообщения", "Nachrichten", "Messages")),
+                                              ("ki", t("Задать вопрос", "Fragen stellen", "Ask a question"))) if art not in system.OHNE]
+        breit = (1776 - 28 * (len(oben) - 1)) // len(oben)
+        for i, (art, dazu) in enumerate(oben):
+            k = self.kachel(f, art, 72 + i * (breit + 28), 226, breit, 420, 92, dazu)
             if i == 0:
                 GLib.idle_add(lambda erste=k: self.seite == "start" and not self.schleier and erste.grab_focus() and False)
         for i, art in enumerate(("netz", "video", "foto", "einst")):

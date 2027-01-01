@@ -14,6 +14,7 @@ import texte
 
 ORDNER = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "launcher-linux"
 EINSTELLUNGEN, GEMERKT = ORDNER / "einstellungen.json", ORDNER / "schreibtisch-vorher.json"
+OHNE = ()                                # große Knöpfe, die diese Fassung nicht zeigt, z. B. ("wa",)
 JE_SPRACHE = {                           # Standardwerte je Sprache der Oberfläche
     "ru": {"sprachen": ["ru", "de", "us"], "sprache": "ru", "seiten": {
         "post": "https://mail.ru/",
