@@ -363,8 +363,9 @@ class Launcher:
                  ((t("Обычная", "Normal", "Normal"), 24), (t("Большая", "Groß", "Large"), 48), (t("Огромная", "Riesig", "Huge"), 72)),
                  min((24, 48, 72), key=lambda w: abs(w - zeiger.get_int("cursor-size"))), lambda w: zeiger.set_int("cursor-size", w))
         regler(t("Яркость экрана", "Helligkeit", "Brightness"), system.helligkeit, system.setze_helligkeit)
-        wahl(t("Язык / Language", "Sprache / Language", "Language"), [(n, k) for k, n in texte.OBERFLAECHEN.items()], texte.aktiv,
-             lambda s: GLib.idle_add(self.nimm_oberflaeche, s))
+        if len(texte.OBERFLAECHEN) > 1:
+            wahl(t("Язык / Language", "Sprache / Language", "Language"), [(n, k) for k, n in texte.OBERFLAECHEN.items()], texte.aktiv,
+                 lambda s: GLib.idle_add(self.nimm_oberflaeche, s))
         y = reihe(t("Подключено", "Verbunden", "Connected"))
         self.maus_text = f.leg(Gtk.EventBox(), 640, y, 592, 104)
         self.netz_text = f.leg(Gtk.EventBox(), 1256, y, 592, 104)

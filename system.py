@@ -54,7 +54,7 @@ def lade():
     try:
         eigene = json.loads(EINSTELLUNGEN.read_text())
         oberflaeche = eigene.pop("oberflaeche", None)
-        if oberflaeche in JE_SPRACHE:
+        if oberflaeche in texte.OBERFLAECHEN:
             werte = standard(oberflaeche)
         werte["seiten"].update(eigene.pop("seiten", {}))
         for k in ("maus_programm", "themen", "zuletzt", "youtube", "kurse", "stellen", "lernstand"):

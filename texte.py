@@ -8,7 +8,7 @@ aktiv = "ru"
 def system():
     """Sprache dieses Computers, sonst Englisch."""
     s = GLib.get_language_names()[0][:2]
-    return s if s in OBERFLAECHEN else "en"
+    return s if s in OBERFLAECHEN else "en" if "en" in OBERFLAECHEN else next(iter(OBERFLAECHEN))
 
 
 def nimm(sprache):
