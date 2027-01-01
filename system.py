@@ -96,6 +96,9 @@ def ruf(*befehl):
 
 
 # ---------- Ton ----------
+TON_MAX = 150                            # über 100 % verstärkt Linux den Ton
+
+
 def ton():
     """(Prozent, stumm) oder None, wenn es keinen Ton gibt."""
     if shutil.which("pactl"):
@@ -110,7 +113,7 @@ def ton():
 
 
 def setze_ton(prozent):
-    p = max(0, min(100, prozent))
+    p = max(0, min(TON_MAX, prozent))
     if shutil.which("pactl"):
         ruf("pactl", "set-sink-mute", "@DEFAULT_SINK@", "0")
         ruf("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{p}%")
@@ -118,7 +121,7 @@ def setze_ton(prozent):
         ruf("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0")
         ruf("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{p / 100:.2f}")
     else:
-        ruf("amixer", "set", "Master", f"{p}%", "unmute")
+        ruf("amixer", "set", "Master", f"{min(100, p)}%", "unmute")      # kann nicht verstärken
 
 
 def programme_laut():

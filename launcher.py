@@ -312,7 +312,7 @@ class Launcher:
             f.text(name, 48, 72, y, 560, 104)
             return y
 
-        def regler(name, lies, setze, extra=None):
+        def regler(name, lies, setze, extra=None, bis=100):
             if lies() is None:
                 return
             y = reihe(name)
@@ -320,8 +320,8 @@ class Launcher:
             zahl = self.schrift("", 44, 0.5)
 
             def neu():
-                w = min(100, lies() or 0)
-                balken.set_fraction(w / 100)
+                w = min(bis, lies() or 0)
+                balken.set_fraction(w / bis)
                 zahl.set_text(f"{w}%")
 
             def schritt(d):
@@ -353,7 +353,7 @@ class Launcher:
 
         regler(t("Громкость", "Lautstärke", "Volume"),
                lambda: (lambda x: None if x is None else 0 if x[1] else x[0])(system.ton()), system.setze_ton,
-               (t("Проверить", "Testen", "Test"), system.spiele_probe))
+               (t("Проверить", "Testen", "Test"), system.spiele_probe), system.TON_MAX)
         wahl(t("Язык клавиатуры", "Tastatur", "Keyboard"), [(texte.tastatur(l)[0], l) for l in self.werte["sprachen"]], self.werte["sprache"], self.nimm_sprache)
         tempo = system.maus_tempo()
         if tempo:
