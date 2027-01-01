@@ -1,10 +1,12 @@
 """Lautstärke, Tastatur, Maus, Helligkeit und Schreibtisch-Einstellungen."""
 import configparser
+import contextlib
 import json
 import os
 import re
 import shlex
 import shutil
+import sqlite3
 import subprocess
 from pathlib import Path
 
@@ -117,6 +119,23 @@ def setze_ton(prozent):
         ruf("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{p / 100:.2f}")
     else:
         ruf("amixer", "set", "Master", f"{p}%", "unmute")
+
+
+def programme_laut():
+    """Jedes Programm im Mixer auf 100 %. So zählt nur noch die Lautstärke des Laptops."""
+    if not shutil.which("pactl"):
+        return
+    leise = []
+    for teil in re.split(r"^Sink Input #", ruf("pactl", "list", "sink-inputs"), flags=re.M)[1:]:
+        laut = re.search(r"^\s*Volume:.*$", teil, re.M)
+        if laut and (set(re.findall(r"(\d+)%", laut[0])) != {"100"} or re.search(r"^\s*Mute: yes", teil, re.M)):
+            leise.append(teil.split()[0])
+    vorher = ton() if leise else None
+    for nr in leise:
+        ruf("pactl", "set-sink-input-mute", nr, "0")
+        ruf("pactl", "set-sink-input-volume", nr, "100%")
+    if vorher and ton() != vorher:                       # manche Systeme koppeln beides: Laptop-Lautstärke zurück
+        ruf("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{vorher[0]}%")
 
 
 def spiele_probe():
@@ -267,6 +286,16 @@ def entsperre_schreibtisch():
 
 
 # ---------- Programme ----------
+def youtube_laut(profil):
+    """YouTube merkt sich leise und stumm. Ohne die Notiz startet es wieder mit voller Lautstärke."""
+    for datei in profil.glob("storage/default/https+++*youtube.com*/ls/data.sqlite"):
+        try:
+            with contextlib.closing(sqlite3.connect(datei, timeout=.3)) as db, db:
+                db.execute("DELETE FROM data WHERE key = 'yt-player-volume'")
+        except sqlite3.Error as fehler:                   # Firefox läuft noch: dann eben beim nächsten Mal
+            print("YouTube-Lautstärke:", fehler, flush=True)
+
+
 def firefox_profil(befehl):
     """Eigenes Firefox-Profil ohne Tabs und Adresszeile. Beim ersten Mal werden die Anmeldungen übernommen."""
     if "flatpak" in befehl[0]:
@@ -291,6 +320,10 @@ def firefox_profil(befehl):
         " { visibility: collapse !important; min-height: 0 !important; max-height: 0 !important; }\n"
         "#tab-notification-deck, .global-notificationbox { display: none !important; }\n"
         "#navigator-toolbox { border: none !important; }\n")
+    # Den Regler im YouTube-Player weglassen, leiser und lauter geht es über die Leiste des Launchers
+    (ziel / "chrome/userContent.css").write_text(
+        '@-moz-document domain("youtube.com") { .ytp-volume-area, .ytp-mute-button, .ytp-volume-panel { display: none !important; } }\n')
+    youtube_laut(ziel)
     wahl = {
         "toolkit.legacyUserProfileCustomizations.stylesheets": True, "layout.css.devPixelsPerPx": "1.3",
         "browser.link.open_newwindow": 2, "browser.link.open_newwindow.restriction": 0,          # neue Seiten als eigenes Fenster, Tabs sieht man ja nicht

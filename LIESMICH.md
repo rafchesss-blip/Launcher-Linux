@@ -22,6 +22,7 @@ Das geht erst, wenn diese Fassung einmal mit `bash installieren.sh` eingerichtet
 - Beim ersten Mal gilt die Sprache des Computers, sonst Englisch. Ändern: Optionen → „Sprache / Language“. Mail-Anbieter und Tastaturen wechseln mit, solange du sie nicht selbst geändert hast.
 - WhatsApp muss einmal mit dem Handy verbunden werden: Knopf öffnen, dann am Handy WhatsApp → „Verknüpfte Geräte“ → „Gerät hinzufügen“ und den QR-Code scannen.
 - Mail, WhatsApp, Gemini, YouTube und Internet öffnen sich ohne Tabs und Adresszeile. Bei Firefox gibt es dafür ein eigenes Profil „launcher-linux“, die Anmeldungen werden beim ersten Mal übernommen.
+- Solange etwas offen ist, steht jedes Programm im Mixer auf 100 %. Leiser und lauter geht es nur über die Lautstärke des Laptops. In Firefox fehlt deshalb der Regler im YouTube-Player, und YouTube startet immer mit voller Lautstärke.
 - Solange etwas offen ist, geht der Bildschirm nicht aus.
 
 ## Anpassen

@@ -140,6 +140,7 @@ class Launcher:
         self.wetter, self.wetter_zeit, self.wetter_naechste, self.wetter_laedt, self.wetter_knopf = None, 0, 0, False, None
         self.chip = self.maus_text = self.netz_text = None
         self.tastaturen = None
+        self.ton_laeuft = False
         self.wach = system.Wachhalter()
         self.fotos, self.foto_nr = [], 0
         self.netz = Gio.NetworkMonitor.get_default()
@@ -679,6 +680,9 @@ class Launcher:
             self.weg_hinweis()
         if self.app or self.seite != "start":
             self.x.halte_wach()
+        if self.app and not self.ton_laeuft:
+            self.ton_laeuft = True
+            self.nebenbei(system.programme_laut, lambda _: setattr(self, "ton_laeuft", False))
         self.wetter_wache(jetzt)
         self.zeig_zustand()
         return True

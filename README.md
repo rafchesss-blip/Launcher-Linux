@@ -22,6 +22,7 @@ This works once this version has been installed with `bash installieren.sh`. Any
 - The first start uses the language of the computer, or English if it is not supported. To change it: Settings → "Language". Mail provider and keyboards change too, unless you have edited them yourself.
 - WhatsApp has to be linked to the phone once: open the button, then on the phone WhatsApp → "Linked devices" → "Link a device" and scan the QR code.
 - Mail, WhatsApp, Gemini, YouTube and Internet open without tabs or address bar. Firefox gets a separate profile called "launcher-linux" for this; existing logins are copied the first time.
+- While something is open, every program is kept at 100 % in the mixer, so only the laptop volume matters. In Firefox the YouTube player therefore has no volume control and always starts at full volume.
 - The screen stays on while something is open.
 
 ## Customise
